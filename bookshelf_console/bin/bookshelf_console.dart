@@ -40,10 +40,12 @@ final storage = LibraryStorage('data');
 // Инициализация каталога из файла
 Future<void> initLibrary() async {
   try {
-    final books = await storage.load();
-    if (books.isEmpty) {
+    // Проверяем, существует ли файл каталога
+    final fileExists = await File(storage.jsonPath).exists();
+
+    if (!fileExists) {
+      // Файла нет — создаём каталог с демонстрационными книгами
       print('Файл каталога не найден — создан новый пустой каталог.');
-      // Добавляем книги по умолчанию
       library.add(
         Book(
           title: 'Преступление и наказание',
@@ -134,6 +136,8 @@ Future<void> initLibrary() async {
       await storage.save(library.items);
       print('Каталог инициализирован с книгами по умолчанию.');
     } else {
+      // Файл существует — загружаем из него (даже если пустой)
+      final books = await storage.load();
       for (final book in books) {
         library.add(book);
       }

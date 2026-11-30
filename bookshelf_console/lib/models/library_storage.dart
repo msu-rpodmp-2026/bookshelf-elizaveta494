@@ -7,6 +7,44 @@ import 'book.dart';
 import 'reading_status.dart';
 import 'library_format_exception.dart';
 
+/// Разбирает строку CSV с учётом кавычек.
+/// Поле, содержащее разделитель, заключается в кавычки.
+/// Кавычки внутри поля экранируются удвоением ("").
+List<String> parseCsvLine(String line) {
+  final fields = <String>[];
+  final buffer = StringBuffer();
+  var inQuotes = false;
+
+  for (int i = 0; i < line.length; i++) {
+    final char = line[i];
+
+    if (inQuotes) {
+      if (char == '"') {
+        if (i + 1 < line.length && line[i + 1] == '"') {
+          buffer.write('"');
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        buffer.write(char);
+      }
+    } else {
+      if (char == '"') {
+        inQuotes = true;
+      } else if (char == ';') {
+        fields.add(buffer.toString());
+        buffer.clear();
+      } else {
+        buffer.write(char);
+      }
+    }
+  }
+
+  fields.add(buffer.toString());
+  return fields;
+}
+
 /// Класс, инкапсулирующий всю работу с файлами каталога.
 class LibraryStorage {
   final String directory;
@@ -15,6 +53,11 @@ class LibraryStorage {
 
   String get jsonPath => p.join(directory, 'library.json');
   String get csvPath => p.join(directory, 'library.csv');
+
+  /// Проверяет, существует ли файл каталога.
+  Future<bool> exists() async {
+    return await File(jsonPath).exists();
+  }
 
   /// Чтение каталога из JSON-файла.
   Future<List<Book>> load() async {
@@ -77,7 +120,7 @@ class LibraryStorage {
     }
 
     final file = File(csvPath);
-    await file.writeAsString(buffer.toString());
+    await file.writeAsString('\uFEFF${buffer.toString()}');
   }
 
   /// Импорт каталога из CSV.
@@ -96,15 +139,15 @@ class LibraryStorage {
       final line = lines[i].trim();
       if (line.isEmpty) continue;
 
-      final fields = line.split(';');
+      final fields = parseCsvLine(line);
       if (fields.length != 7) {
         skipped++;
         continue;
       }
 
       try {
-        final title = fields[0].replaceAll('"', '');
-        final author = fields[1].replaceAll('"', '');
+        final title = fields[0];
+        final author = fields[1];
         final year = int.tryParse(fields[2]) ?? 0;
         final pages = int.tryParse(fields[3]) ?? 0;
         final genres = fields[4].split(',').where((g) => g.isNotEmpty).toSet();

@@ -1,4 +1,3 @@
-
 import 'library_item.dart';
 import 'reading_status.dart';
 import 'searchable.dart';
@@ -36,15 +35,14 @@ class Book extends LibraryItem
 
   /// Создаёт книгу из JSON (безопасные приведения типов).
   factory Book.fromJson(Map<String, dynamic> json) => Book(
-        title: json['title'] as String? ?? 'Без названия',
-        author: json['author'] as String? ?? 'Автор неизвестен',
-        year: (json['year'] as num?)?.toInt() ?? 0,
-        pages: (json['pages'] as num?)?.toInt() ?? 0,
-        genres:
-            (json['genres'] as List?)?.cast<String>().toSet() ?? <String>{},
-        status: ReadingStatus.fromName(json['status'] as String? ?? ''),
-        rating: (json['rating'] as num?)?.toDouble(),
-      );
+    title: json['title'] as String? ?? 'Без названия',
+    author: json['author'] as String? ?? 'Автор неизвестен',
+    year: (json['year'] as num?)?.toInt() ?? 0,
+    pages: (json['pages'] as num?)?.toInt() ?? 0,
+    genres: (json['genres'] as List?)?.cast<String>().toSet() ?? <String>{},
+    status: ReadingStatus.fromName(json['status'] as String? ?? ''),
+    rating: (json['rating'] as num?)?.toDouble(),
+  );
 
   // ===== Геттеры =====
 
@@ -83,14 +81,14 @@ class Book extends LibraryItem
 
   @override
   Map<String, dynamic> toJson() => {
-        'title': title,
-        'author': author,
-        'year': year,
-        'pages': pages,
-        'genres': genres.toList(),
-        'status': status.name,
-        if (rating != null) 'rating': rating,
-      };
+    'title': title,
+    'author': author,
+    'year': year,
+    'pages': pages,
+    'genres': genres.toList(),
+    'status': status.name,
+    if (rating != null) 'rating': rating,
+  };
 
   @override
   String describe() =>
@@ -136,4 +134,4 @@ class Book extends LibraryItem
       rating: rating ?? _rating,
     );
   }
-  }
+}

@@ -1,3 +1,4 @@
+
 import 'library_item.dart';
 import 'reading_status.dart';
 import 'searchable.dart';
@@ -5,7 +6,7 @@ import 'exportable.dart';
 import 'rateable.dart';
 import 'loggable.dart';
 
-/// Класс книги — центральный элемент модели BookShelf.
+/// Книга — основной элемент каталога BookShelf.
 class Book extends LibraryItem
     with Rateable, Loggable
     implements Searchable, Exportable, Comparable<Book> {
@@ -18,8 +19,7 @@ class Book extends LibraryItem
   ReadingStatus status;
   double? _rating;
 
-  /// Конструктор с именованными параметрами.
-  /// title и author — обязательные, остальные — со значениями по умолчанию.
+  /// Создаёт книгу с обязательными полями title и author.
   Book({
     required this.title,
     required this.author,
@@ -34,24 +34,21 @@ class Book extends LibraryItem
     }
   }
 
-  /// Фабричный конструктор из JSON (задание повышенной сложности №4).
-  factory Book.fromJson(Map<String, dynamic> json) {
-    return Book(
-      title: json['title'] as String,
-      author: json['author'] as String,
-      year: json['year'] as int? ?? 2024,
-      pages: json['pages'] as int? ?? 100,
-      genres:
-          (json['genres'] as List<dynamic>?)?.map((e) => e as String).toSet() ??
-          {},
-      status: ReadingStatus.fromName(json['status'] as String? ?? 'planned'),
-      rating: (json['rating'] as num?)?.toDouble(),
-    );
-  }
+  /// Создаёт книгу из JSON (безопасные приведения типов).
+  factory Book.fromJson(Map<String, dynamic> json) => Book(
+        title: json['title'] as String? ?? 'Без названия',
+        author: json['author'] as String? ?? 'Автор неизвестен',
+        year: (json['year'] as num?)?.toInt() ?? 0,
+        pages: (json['pages'] as num?)?.toInt() ?? 0,
+        genres:
+            (json['genres'] as List?)?.cast<String>().toSet() ?? <String>{},
+        status: ReadingStatus.fromName(json['status'] as String? ?? ''),
+        rating: (json['rating'] as num?)?.toDouble(),
+      );
 
   // ===== Геттеры =====
 
-  /// Краткое название (обрезка до 30 символов).
+  /// Краткое название (не более 30 символов).
   String get shortTitle =>
       title.length > 30 ? '${title.substring(0, 27)}...' : title;
 
@@ -66,7 +63,7 @@ class Book extends LibraryItem
 
   double? get rating => _rating;
 
-  /// Сеттер rating с проверкой диапазона 0–5.
+  /// Установить rating с проверкой диапазона 0–5.
   set rating(double? value) {
     if (value != null && (value < 0 || value > 5)) {
       throw ArgumentError('Оценка должна быть в диапазоне 0–5');
@@ -74,7 +71,7 @@ class Book extends LibraryItem
     _rating = value;
   }
 
-  // ===== Реализация интерфейсов =====
+  // ===== Реализации интерфейсов =====
 
   @override
   bool matches(String query) {
@@ -86,20 +83,20 @@ class Book extends LibraryItem
 
   @override
   Map<String, dynamic> toJson() => {
-    'title': title,
-    'author': author,
-    'year': year,
-    'pages': pages,
-    'genres': genres.toList(),
-    'status': status.name,
-    'rating': _rating,
-  };
+        'title': title,
+        'author': author,
+        'year': year,
+        'pages': pages,
+        'genres': genres.toList(),
+        'status': status.name,
+        if (rating != null) 'rating': rating,
+      };
 
   @override
   String describe() =>
       '«$title» — $author, $year г., $pages стр., ${genres.join(', ')}';
 
-  // ===== Специальные методы (Задание 6) =====
+  // ===== Специальные методы =====
 
   @override
   String toString() => 'Book($title, $author, $year)';
@@ -139,4 +136,4 @@ class Book extends LibraryItem
       rating: rating ?? _rating,
     );
   }
-}
+  }

@@ -54,6 +54,16 @@ class LibraryStorage {
   String get jsonPath => p.join(directory, 'library.json');
   String get csvPath => p.join(directory, 'library.csv');
 
+  /// Экранирует поле CSV по стандарту RFC 4180:
+  /// - если поле содержит ; или ", оно заключается в кавычки;
+  /// - внутренние кавычки удваиваются (" → "").
+  String _escapeCsvField(String value) {
+    if (value.contains(';') || value.contains('"')) {
+      return '"${value.replaceAll('"', '""')}"';
+    }
+    return value;
+  }
+
   /// Проверяет, существует ли файл каталога.
   Future<bool> exists() async {
     return await File(jsonPath).exists();
@@ -107,10 +117,8 @@ class LibraryStorage {
     buffer.writeln('title;author;year;pages;genres;status;rating');
 
     for (final book in books) {
-      final title = book.title.contains(';') ? '"${book.title}"' : book.title;
-      final author = book.author.contains(';')
-          ? '"${book.author}"'
-          : book.author;
+      final title = _escapeCsvField(book.title);
+      final author = _escapeCsvField(book.author);
       final genres = book.genres.join(',');
       final rating = book.rating?.toString() ?? '';
 

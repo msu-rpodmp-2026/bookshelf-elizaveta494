@@ -10,6 +10,9 @@ import 'package:bookshelf_console/models/library.dart';
 import 'package:bookshelf_console/models/library_event.dart';
 import 'package:bookshelf_console/models/library_storage.dart';
 import 'package:bookshelf_console/models/library_format_exception.dart';
+import 'package:bookshelf_console/services/open_library_service.dart';
+
+import 'dart:async';
 
 // Исключение: поток ввода закрыт (EOF) — операцию надо отменить.
 class InputClosedException implements Exception {}
@@ -36,7 +39,7 @@ String readNonEmpty(String prompt, String fieldName) {
 // Каталог книг
 final Library<Book> library = Library<Book>();
 final storage = LibraryStorage('data');
-
+final service = OpenLibraryService();
 // Инициализация каталога из файла
 Future<void> initLibrary() async {
   try {
@@ -305,6 +308,7 @@ void printMenu() {
   print('9. Экспорт в CSV');
   print('10. Импорт из CSV');
   print('11. Резервная копия');
+  print('12. Поиск в Open Library');
   print('0. Выход');
 }
 
@@ -444,7 +448,56 @@ Future<void> main() async {
             print('Файл каталога не найден — резервная копия не создана.');
           }
           break;
+        case '12':
+          print('');
+          print('Поиск книг в Open Library');
+          print('Введите поисковый запрос:');
+          final query = stdin.readLineSync() ?? '';
+          if (query.trim().isEmpty) {
+            print('Запрос пуст. Отмена.');
+            break;
+          }
+
+          print('Ищем...');
+          try {
+            final found = await service.search(query);
+            if (found.isEmpty) {
+              print('Ничего не найдено.');
+              break;
+            }
+
+            print('Найдено: ${found.length} книг\n');
+            for (int i = 0; i < found.length; i++) {
+              final b = found[i];
+              print(
+                '${i + 1}. «${b.title}» — ${b.author}, ${b.year} г., ${b.pages} стр.',
+              );
+            }
+
+            print('\nВведите номер книги для добавления (0 — отмена):');
+            final choice = int.tryParse(stdin.readLineSync() ?? '') ?? 0;
+            if (choice > 0 && choice <= found.length) {
+              final book = found[choice - 1];
+              library.add(book);
+              await saveLibrary();
+              print('Книга «${book.title}» добавлена в каталог.');
+            } else {
+              print('Отмена.');
+            }
+          } on SocketException {
+            print('Нет соединения с сетью. Работаем с локальным каталогом.');
+          } on TimeoutException {
+            print('Сервис не ответил за 10 секунд. Повторите попытку позже.');
+          } on FormatException {
+            print('Сервис вернул данные в неожиданном формате.');
+          } on HttpException catch (e) {
+            print('Ошибка сервиса: ${e.message}');
+          } catch (e) {
+            print('Неизвестная ошибка: $e');
+          }
+          break;
         case '0':
+          service.dispose();
           running = false;
           await saveLibrary();
           print('Работа завершена. Сохранено записей: ${library.count}');

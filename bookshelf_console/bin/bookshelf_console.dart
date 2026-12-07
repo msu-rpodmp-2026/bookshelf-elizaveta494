@@ -452,7 +452,14 @@ Future<void> main() async {
           print('');
           print('Поиск книг в Open Library');
           print('Введите поисковый запрос:');
-          final query = stdin.readLineSync() ?? '';
+          String query;
+          try {
+            query = readLineOrThrow();
+          } on InputClosedException {
+            print('\nВвод закрыт.');
+            running = false;
+            break;
+          }
           if (query.trim().isEmpty) {
             print('Запрос пуст. Отмена.');
             break;
@@ -470,12 +477,24 @@ Future<void> main() async {
             for (int i = 0; i < found.length; i++) {
               final b = found[i];
               print(
-                '${i + 1}. «${b.title}» — ${b.author}, ${b.year} г., ${b.pages} стр.',
+                '${i + 1}. «${b.title}» — ${b.author}, '
+                '${b.year} г., ${b.pages} стр.',
               );
             }
 
-            print('\nВведите номер книги для добавления (0 — отмена):');
-            final choice = int.tryParse(stdin.readLineSync() ?? '') ?? 0;
+            print(
+              '\nВведите номер книги для добавления '
+              '(0 — отмена):',
+            );
+            String choiceStr;
+            try {
+              choiceStr = readLineOrThrow();
+            } on InputClosedException {
+              print('\nВвод закрыт.');
+              running = false;
+              break;
+            }
+            final choice = int.tryParse(choiceStr) ?? 0;
             if (choice > 0 && choice <= found.length) {
               final book = found[choice - 1];
               library.add(book);
@@ -485,19 +504,26 @@ Future<void> main() async {
               print('Отмена.');
             }
           } on SocketException {
-            print('Нет соединения с сетью. Работаем с локальным каталогом.');
+            print(
+              'Нет соединения с сетью. '
+              'Работаем с локальным каталогом.',
+            );
           } on TimeoutException {
-            print('Сервис не ответил за 10 секунд. Повторите попытку позже.');
+            print(
+              'Сервис не ответил за 10 секунд. '
+              'Повторите попытку позже.',
+            );
           } on FormatException {
             print('Сервис вернул данные в неожиданном формате.');
           } on HttpException catch (e) {
             print('Ошибка сервиса: ${e.message}');
           } catch (e) {
             print('Неизвестная ошибка: $e');
+          } finally {
+            service.dispose();
           }
           break;
         case '0':
-          service.dispose();
           running = false;
           await saveLibrary();
           print('Работа завершена. Сохранено записей: ${library.count}');

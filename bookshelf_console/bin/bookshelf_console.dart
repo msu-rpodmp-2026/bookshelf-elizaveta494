@@ -465,9 +465,11 @@ Future<void> main() async {
             break;
           }
 
+          // Создаём отдельный сервис для этого поиска
+          final searchService = OpenLibraryService();
           print('Ищем...');
           try {
-            final found = await service.search(query);
+            final found = await searchService.search(query);
             if (found.isEmpty) {
               print('Ничего не найдено.');
               break;
@@ -520,7 +522,8 @@ Future<void> main() async {
           } catch (e) {
             print('Неизвестная ошибка: $e');
           } finally {
-            service.dispose();
+            // Закрываем только клиент этого поиска
+            searchService.dispose();
           }
           break;
         case '0':

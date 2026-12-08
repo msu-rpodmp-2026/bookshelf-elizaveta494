@@ -5,9 +5,5 @@ class Book {
   final String author;
   final int year;
 
-  const Book({
-    required this.title,
-    required this.author,
-    required this.year,
-  });
+  const Book({required this.title, required this.author, required this.year});
 }

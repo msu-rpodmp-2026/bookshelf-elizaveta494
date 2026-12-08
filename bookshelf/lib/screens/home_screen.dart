@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../models/book.dart';
 import '../widgets/book_tile.dart';
 
@@ -14,9 +15,7 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Моя библиотека (${books.length})'),
-      ),
+      appBar: AppBar(title: Text('Моя библиотека (${books.length})')),
       body: books.isEmpty
           ? const Center(child: Text('Каталог пуст'))
           : ListView.builder(
@@ -25,9 +24,8 @@ class HomeScreen extends StatelessWidget {
             ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Скоро будет')),
-          );
+          ScaffoldMessenger.of(context)
+              .showSnackBar(const SnackBar(content: Text('Скоро будет')));
         },
         child: const Icon(Icons.add),
       ),

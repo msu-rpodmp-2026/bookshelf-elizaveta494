@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:bookshelf/screens/home_screen.dart';
 
 void main() {
-  testWidgets('Проверка отображения заголовка и списка книг', (WidgetTester tester) async {
+  testWidgets('Проверка отображения заголовка и списка книг', (
+    WidgetTester tester,
+  ) async {
     // Собираем виджет HomeScreen
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
 

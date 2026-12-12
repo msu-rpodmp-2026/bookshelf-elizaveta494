@@ -6,8 +6,10 @@ void main() {
   testWidgets('Проверка отображения заголовка и списка книг', (
     WidgetTester tester,
   ) async {
-    // Собираем виджет HomeScreen
-    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+    // Собираем виджет HomeScreen, передавая пустую функцию для темы
+    await tester.pumpWidget(
+      MaterialApp(home: HomeScreen(onToggleTheme: () {})),
+    );
 
     // Проверяем, что заголовок содержит "Моя библиотека (3)"
     expect(find.text('Моя библиотека (3)'), findsOneWidget);

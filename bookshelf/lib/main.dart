@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'screens/home_screen.dart';
+import 'screens/main_screen.dart';
 import 'theme/app_theme.dart';
+import 'app_routes.dart';
 
 void main() => runApp(const BookShelfApp());
 
@@ -31,7 +32,14 @@ class _BookShelfAppState extends State<BookShelfApp> {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: _themeMode,
-      home: HomeScreen(onToggleTheme: _toggleTheme),
+      // Теперь главный экран - MainScreen (с вкладками)
+      home: MainScreen(onToggleTheme: _toggleTheme),
+      // Подключаем маршруты
+      onGenerateRoute: AppRoutes.generate,
+      onUnknownRoute: (settings) => MaterialPageRoute(
+        builder: (context) =>
+            const Scaffold(body: Center(child: Text('Маршрут не найден'))),
+      ),
     );
   }
 }

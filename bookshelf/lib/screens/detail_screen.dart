@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/book.dart';
+import '../app_routes.dart'; // <--- Добавлен импорт маршрутов
 
 class DetailScreen extends StatelessWidget {
   final Book book;
@@ -13,7 +14,58 @@ class DetailScreen extends StatelessWidget {
     final colors = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('О книге')),
+      appBar: AppBar(
+        title: const Text('О книге'),
+        actions: [
+          // Кнопка "Редактировать"
+          IconButton(
+            icon: const Icon(Icons.edit),
+            onPressed: () async {
+              // Переходим на экран редактирования и ждем результат (Book?)
+              final updatedBook = await Navigator.pushNamed(
+                context,
+                AppRoutes.edit,
+                arguments: book,
+              );
+              // Если вернулась обновленная книга, возвращаем ее на HomeScreen
+              if (updatedBook != null && context.mounted) {
+                Navigator.pop(context, updatedBook);
+              }
+            },
+          ),
+          // Кнопка "Удалить"
+          IconButton(
+            icon: const Icon(Icons.delete),
+            onPressed: () async {
+              // Показываем диалог подтверждения
+              final confirm = await showDialog<bool>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Удалить книгу?'),
+                  content: Text(
+                    'Вы уверены, что хотите удалить "${book.title}"?',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      child: const Text('Отмена'),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      child: const Text('Удалить'),
+                    ),
+                  ],
+                ),
+              );
+
+              // Если пользователь подтвердил удаление, возвращаем строку 'deleted'
+              if (confirm == true && context.mounted) {
+                Navigator.pop(context, 'deleted');
+              }
+            },
+          ),
+        ],
+      ),
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -87,7 +139,7 @@ class DetailScreen extends StatelessWidget {
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 32),
-                  // 5. Кнопки
+                  // 5. Кнопки (оставил для совместимости с заданием 3, хотя действия теперь в AppBar)
                   Row(
                     children: [
                       Expanded(

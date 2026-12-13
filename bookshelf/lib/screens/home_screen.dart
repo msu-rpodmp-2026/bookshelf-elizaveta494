@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/book.dart';
 import '../widgets/book_card.dart';
 import 'detail_screen.dart';
-import '../app_routes.dart'; // <--- Добавлен импорт маршрутов
+import '../app_routes.dart';
 
 class HomeScreen extends StatefulWidget {
   final VoidCallback onToggleTheme;
@@ -15,7 +15,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  // Убрали const, так как список теперь может изменяться (удаляться)
   final List<Book> _books = [
     const Book(
       title: 'Мастер и Маргарита',
@@ -48,12 +47,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Book? _selectedBook;
 
-  // --- Логика открытия деталей и обработки возврата (Задание 4) ---
+  // --- Мобильный режим: открытие деталей с ожиданием результата ---
   Future<void> _openDetail(Book book) async {
     final result = await Navigator.of(context)
         .pushNamed<Object?>(AppRoutes.detail, arguments: book);
 
-    if (!mounted) return; // Виджет мог быть удалён
+    if (!mounted) return;
 
     switch (result) {
       case Book updated:
@@ -68,7 +67,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text('«${book.title}» удалена')));
       default:
-        break; // Пользователь просто вернулся
+        break;
     }
   }
 
@@ -90,7 +89,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      // --- Задание 3: Боковое меню ---
       drawer: Drawer(
         child: ListView(
           padding: EdgeInsets.zero,
@@ -118,7 +116,7 @@ class _HomeScreenState extends State<HomeScreen> {
               leading: const Icon(Icons.file_upload),
               title: const Text('Импорт из файла'),
               onTap: () {
-                Navigator.pop(context); // Закрываем меню
+                Navigator.pop(context);
                 ScaffoldMessenger.of(context)
                     .showSnackBar(const SnackBar(content: Text('Импорт')));
               },
@@ -156,7 +154,39 @@ class _HomeScreenState extends State<HomeScreen> {
                         ? const Center(
                             child: Text('Выберите книгу из списка слева'),
                           )
-                        : DetailScreen(book: _selectedBook!),
+                        : DetailScreen(
+                            book: _selectedBook!,
+                            // --- Колбэк для обновления (Задание преподавателя) ---
+                            onBookUpdated: (updatedBook) {
+                              setState(() {
+                                final index = _books.indexOf(_selectedBook!);
+                                if (index != -1) {
+                                  _books[index] = updatedBook;
+                                  _selectedBook =
+                                      updatedBook; // Обновляем выбранную
+                                }
+                              });
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Изменения сохранены'),
+                                ),
+                              );
+                            },
+                            // --- Колбэк для удаления (Задание преподавателя) ---
+                            onBookDeleted: (bookToDelete) {
+                              setState(() {
+                                _books.remove(bookToDelete);
+                                _selectedBook = null; // Очищаем правую панель
+                              });
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    '«${bookToDelete.title}» удалена',
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
                   ),
                 ],
               );
@@ -184,7 +214,7 @@ class _HomeScreenState extends State<HomeScreen> {
           book: book,
           onTap: () {
             if (MediaQuery.sizeOf(context).width < 700) {
-              _openDetail(book); // <--- Используем новый метод
+              _openDetail(book);
             } else {
               setState(() => _selectedBook = book);
             }

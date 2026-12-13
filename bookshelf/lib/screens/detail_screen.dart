@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../models/book.dart';
-import '../app_routes.dart'; // <--- Добавлен импорт маршрутов
+import '../app_routes.dart';
 
 class DetailScreen extends StatelessWidget {
   final Book book;
+  final Function(Book)? onBookUpdated;
+  final Function(Book)? onBookDeleted;
 
-  const DetailScreen({super.key, required this.book});
+  const DetailScreen({
+    super.key,
+    required this.book,
+    this.onBookUpdated,
+    this.onBookDeleted,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -16,20 +23,24 @@ class DetailScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('О книге'),
+        // Скрываем кнопку "назад" на широком экране (если передан колбэк)
+        automaticallyImplyLeading: onBookUpdated == null,
         actions: [
           // Кнопка "Редактировать"
           IconButton(
             icon: const Icon(Icons.edit),
             onPressed: () async {
-              // Переходим на экран редактирования и ждем результат (Book?)
               final updatedBook = await Navigator.pushNamed(
                 context,
                 AppRoutes.edit,
                 arguments: book,
               );
-              // Если вернулась обновленная книга, возвращаем ее на HomeScreen
               if (updatedBook != null && context.mounted) {
-                Navigator.pop(context, updatedBook);
+                if (onBookUpdated != null) {
+                  onBookUpdated!(updatedBook as Book); // Режим планшета
+                } else {
+                  Navigator.pop(context, updatedBook); // Режим телефона
+                }
               }
             },
           ),
@@ -37,7 +48,6 @@ class DetailScreen extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.delete),
             onPressed: () async {
-              // Показываем диалог подтверждения
               final confirm = await showDialog<bool>(
                 context: context,
                 builder: (ctx) => AlertDialog(
@@ -58,9 +68,12 @@ class DetailScreen extends StatelessWidget {
                 ),
               );
 
-              // Если пользователь подтвердил удаление, возвращаем строку 'deleted'
               if (confirm == true && context.mounted) {
-                Navigator.pop(context, 'deleted');
+                if (onBookDeleted != null) {
+                  onBookDeleted!(book); // Режим планшета
+                } else {
+                  Navigator.pop(context, 'deleted'); // Режим телефона
+                }
               }
             },
           ),
@@ -70,7 +83,6 @@ class DetailScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 1. Stack с обложкой и меткой года
             Stack(
               children: [
                 Container(
@@ -98,7 +110,6 @@ class DetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 2. Название и автор
                   Text(book.title, style: theme.textTheme.headlineSmall),
                   const SizedBox(height: 8),
                   Text(
@@ -108,7 +119,6 @@ class DetailScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  // Метки жанров
                   Wrap(
                     spacing: 8,
                     children: book.genres
@@ -116,7 +126,6 @@ class DetailScreen extends StatelessWidget {
                         .toList(),
                   ),
                   const SizedBox(height: 24),
-                  // 3. Характеристики
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
@@ -130,7 +139,6 @@ class DetailScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 24),
-                  // 4. Описание
                   Text('Описание', style: theme.textTheme.titleLarge),
                   const SizedBox(height: 8),
                   Text(
@@ -139,7 +147,6 @@ class DetailScreen extends StatelessWidget {
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 32),
-                  // 5. Кнопки (оставил для совместимости с заданием 3, хотя действия теперь в AppBar)
                   Row(
                     children: [
                       Expanded(
@@ -152,7 +159,14 @@ class DetailScreen extends StatelessWidget {
                       const SizedBox(width: 16),
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: () {},
+                          onPressed: () {
+                            // Дублируем логику редактирования для нижней кнопки
+                            Navigator.pushNamed(
+                              context,
+                              AppRoutes.edit,
+                              arguments: book,
+                            );
+                          },
                           icon: const Icon(Icons.edit),
                           label: const Text('Редактировать'),
                         ),

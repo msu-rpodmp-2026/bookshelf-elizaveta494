@@ -1,11 +1,35 @@
 import 'package:flutter/material.dart';
 
 import '../models/book.dart';
+import '../app_routes.dart';
 
 class DetailScreen extends StatelessWidget {
   final Book book;
+  final Function(Book)? onBookUpdated;
+  final Function(Book)? onBookDeleted;
 
-  const DetailScreen({super.key, required this.book});
+  const DetailScreen({
+    super.key,
+    required this.book,
+    this.onBookUpdated,
+    this.onBookDeleted,
+  });
+
+  // --- Общий обработчик для кнопки "Редактировать" ---
+  Future<void> _handleEdit(BuildContext context) async {
+    final updatedBook = await Navigator.pushNamed(
+      context,
+      AppRoutes.edit,
+      arguments: book,
+    );
+    if (updatedBook != null && context.mounted) {
+      if (onBookUpdated != null) {
+        onBookUpdated!(updatedBook as Book); // Режим планшета
+      } else {
+        Navigator.pop(context, updatedBook); // Режим телефона
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -13,12 +37,54 @@ class DetailScreen extends StatelessWidget {
     final colors = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('О книге')),
+      appBar: AppBar(
+        title: const Text('О книге'),
+        automaticallyImplyLeading: onBookUpdated == null,
+        actions: [
+          // Верхняя кнопка "Редактировать"
+          IconButton(
+            icon: const Icon(Icons.edit),
+            onPressed: () => _handleEdit(context),
+          ),
+          // Кнопка "Удалить"
+          IconButton(
+            icon: const Icon(Icons.delete),
+            onPressed: () async {
+              final confirm = await showDialog<bool>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Удалить книгу?'),
+                  content: Text(
+                    'Вы уверены, что хотите удалить "${book.title}"?',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      child: const Text('Отмена'),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      child: const Text('Удалить'),
+                    ),
+                  ],
+                ),
+              );
+
+              if (confirm == true && context.mounted) {
+                if (onBookDeleted != null) {
+                  onBookDeleted!(book);
+                } else {
+                  Navigator.pop(context, 'deleted');
+                }
+              }
+            },
+          ),
+        ],
+      ),
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 1. Stack с обложкой и меткой года
             Stack(
               children: [
                 Container(
@@ -46,7 +112,6 @@ class DetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 2. Название и автор
                   Text(book.title, style: theme.textTheme.headlineSmall),
                   const SizedBox(height: 8),
                   Text(
@@ -56,7 +121,6 @@ class DetailScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  // Метки жанров
                   Wrap(
                     spacing: 8,
                     children: book.genres
@@ -64,7 +128,6 @@ class DetailScreen extends StatelessWidget {
                         .toList(),
                   ),
                   const SizedBox(height: 24),
-                  // 3. Характеристики
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
@@ -78,7 +141,6 @@ class DetailScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 24),
-                  // 4. Описание
                   Text('Описание', style: theme.textTheme.titleLarge),
                   const SizedBox(height: 8),
                   Text(
@@ -87,7 +149,6 @@ class DetailScreen extends StatelessWidget {
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 32),
-                  // 5. Кнопки
                   Row(
                     children: [
                       Expanded(
@@ -100,7 +161,8 @@ class DetailScreen extends StatelessWidget {
                       const SizedBox(width: 16),
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: () {},
+                          // НИЖНЯЯ КНОПКА ТЕПЕРЬ ИСПОЛЬЗУЕТ ТОТ ЖЕ ОБРАБОТЧИК
+                          onPressed: () => _handleEdit(context),
                           icon: const Icon(Icons.edit),
                           label: const Text('Редактировать'),
                         ),

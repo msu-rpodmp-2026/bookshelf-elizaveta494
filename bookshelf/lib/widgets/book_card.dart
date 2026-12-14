@@ -23,14 +23,23 @@ class BookCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Обложка (заглушка, если нет URL)
+              // Обложка (с обработкой ошибок загрузки)
               SizedBox(
                 width: 56,
                 height: 84,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: book.coverUrl != null
-                      ? Image.network(book.coverUrl!, fit: BoxFit.cover)
+                      ? Image.network(
+                          book.coverUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              color: colors.surfaceContainerHighest,
+                              child: Icon(Icons.book, color: colors.primary),
+                            );
+                          },
+                        )
                       : Container(
                           color: colors.surfaceContainerHighest,
                           child: Icon(Icons.book, color: colors.primary),

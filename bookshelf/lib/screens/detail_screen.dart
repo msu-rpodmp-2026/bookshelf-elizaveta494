@@ -15,6 +15,22 @@ class DetailScreen extends StatelessWidget {
     this.onBookDeleted,
   });
 
+  // --- Общий обработчик для кнопки "Редактировать" ---
+  Future<void> _handleEdit(BuildContext context) async {
+    final updatedBook = await Navigator.pushNamed(
+      context,
+      AppRoutes.edit,
+      arguments: book,
+    );
+    if (updatedBook != null && context.mounted) {
+      if (onBookUpdated != null) {
+        onBookUpdated!(updatedBook as Book); // Режим планшета
+      } else {
+        Navigator.pop(context, updatedBook); // Режим телефона
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -23,26 +39,12 @@ class DetailScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('О книге'),
-        // Скрываем кнопку "назад" на широком экране (если передан колбэк)
         automaticallyImplyLeading: onBookUpdated == null,
         actions: [
-          // Кнопка "Редактировать"
+          // Верхняя кнопка "Редактировать"
           IconButton(
             icon: const Icon(Icons.edit),
-            onPressed: () async {
-              final updatedBook = await Navigator.pushNamed(
-                context,
-                AppRoutes.edit,
-                arguments: book,
-              );
-              if (updatedBook != null && context.mounted) {
-                if (onBookUpdated != null) {
-                  onBookUpdated!(updatedBook as Book); // Режим планшета
-                } else {
-                  Navigator.pop(context, updatedBook); // Режим телефона
-                }
-              }
-            },
+            onPressed: () => _handleEdit(context),
           ),
           // Кнопка "Удалить"
           IconButton(
@@ -70,9 +72,9 @@ class DetailScreen extends StatelessWidget {
 
               if (confirm == true && context.mounted) {
                 if (onBookDeleted != null) {
-                  onBookDeleted!(book); // Режим планшета
+                  onBookDeleted!(book);
                 } else {
-                  Navigator.pop(context, 'deleted'); // Режим телефона
+                  Navigator.pop(context, 'deleted');
                 }
               }
             },
@@ -159,14 +161,8 @@ class DetailScreen extends StatelessWidget {
                       const SizedBox(width: 16),
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: () {
-                            // Дублируем логику редактирования для нижней кнопки
-                            Navigator.pushNamed(
-                              context,
-                              AppRoutes.edit,
-                              arguments: book,
-                            );
-                          },
+                          // НИЖНЯЯ КНОПКА ТЕПЕРЬ ИСПОЛЬЗУЕТ ТОТ ЖЕ ОБРАБОТЧИК
+                          onPressed: () => _handleEdit(context),
                           icon: const Icon(Icons.edit),
                           label: const Text('Редактировать'),
                         ),

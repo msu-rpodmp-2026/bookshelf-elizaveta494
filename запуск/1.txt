@@ -1,0 +1,3 @@
+d:
+cd bookshelf-elizaveta494\bookshelf
+flutter run -d chrome

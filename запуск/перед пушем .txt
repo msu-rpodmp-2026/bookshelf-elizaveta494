@@ -1,0 +1,6 @@
+dart format lib test
+flutter analyze
+cd ..
+git add .
+git commit -m "ЛР №8. Реализован полноценный экран редактирования и обновление каталога"
+git push origin lab-08

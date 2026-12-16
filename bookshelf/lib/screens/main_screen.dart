@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/book.dart';
 import 'home_screen.dart';
 import 'search_screen.dart';
 import 'stats_screen.dart';
@@ -16,15 +17,30 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
 
+  // Генерируем книги один раз здесь, чтобы оба экрана видели один и тот же список
+  final List<Book> _books = List.generate(
+    5000,
+    (i) => Book(
+      id: i + 1,
+      title: 'Книга №${i + 1}',
+      author: 'Автор ${i % 10 + 1}',
+      year: 1900 + (i % 120),
+      pages: 100 + (i % 500),
+      rating: 3.0 + (i % 3),
+      status: ReadingStatus.values[i % 3],
+      genres: {'Жанр ${i % 5 + 1}'},
+    ),
+  );
+
   late final List<Widget> _screens;
 
   @override
   void initState() {
     super.initState();
     _screens = [
-      HomeScreen(onToggleTheme: widget.onToggleTheme),
+      HomeScreen(onToggleTheme: widget.onToggleTheme, books: _books),
       const SearchScreen(),
-      const StatsScreen(),
+      StatsScreen(books: _books),
     ];
   }
 

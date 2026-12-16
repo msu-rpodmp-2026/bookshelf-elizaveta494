@@ -1,6 +1,7 @@
 enum ReadingStatus { planned, reading, finished }
 
 class Book {
+  final int id;
   final String title;
   final String author;
   final int year;
@@ -11,6 +12,7 @@ class Book {
   final String? coverUrl;
 
   const Book({
+    this.id = 0,
     required this.title,
     required this.author,
     required this.year,
@@ -21,8 +23,9 @@ class Book {
     this.coverUrl,
   });
 
-  Book copyWith({ReadingStatus? status}) {
+  Book copyWith({int? id, ReadingStatus? status}) {
     return Book(
+      id: id ?? this.id,
       title: title,
       author: author,
       year: year,

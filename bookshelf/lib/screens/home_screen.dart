@@ -47,6 +47,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  // Задание 3: удаление книги с возможностью отмены
   void _removeBook(Book book) {
     final index = _books.indexOf(book);
     if (index == -1) return;
@@ -58,7 +59,9 @@ class _HomeScreenState extends State<HomeScreen> {
         action: SnackBarAction(
           label: 'Отменить',
           onPressed: () {
-            setState(() => _books.insert(index, book));
+            // Ограничиваем индекс текущей длиной списка, чтобы избежать RangeError
+            final safeIndex = index.clamp(0, _books.length);
+            setState(() => _books.insert(safeIndex, book));
           },
         ),
       ),

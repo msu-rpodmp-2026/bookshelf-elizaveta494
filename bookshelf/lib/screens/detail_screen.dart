@@ -87,14 +87,17 @@ class DetailScreen extends StatelessWidget {
           children: [
             Stack(
               children: [
-                Container(
-                  height: 250,
-                  width: double.infinity,
-                  color: colors.surfaceContainerHighest,
-                  child: Icon(
-                    Icons.book,
-                    size: 100,
-                    color: colors.primary.withValues(alpha: 0.5),
+                Hero(
+                  tag: 'cover_${book.id}',
+                  child: Container(
+                    height: 250,
+                    width: double.infinity,
+                    color: colors.surfaceContainerHighest,
+                    child: Icon(
+                      Icons.book,
+                      size: 100,
+                      color: colors.primary.withValues(alpha: 0.5),
+                    ),
                   ),
                 ),
                 Positioned(

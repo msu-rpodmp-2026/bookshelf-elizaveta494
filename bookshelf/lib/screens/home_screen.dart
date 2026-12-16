@@ -7,47 +7,25 @@ import '../app_routes.dart';
 
 class HomeScreen extends StatefulWidget {
   final VoidCallback onToggleTheme;
+  final List<Book> books;
 
-  const HomeScreen({super.key, required this.onToggleTheme});
+  const HomeScreen({
+    super.key,
+    required this.onToggleTheme,
+    required this.books,
+  });
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final List<Book> _books = [
-    const Book(
-      title: 'Мастер и Маргарита',
-      author: 'М. Булгаков',
-      year: 1967,
-      pages: 480,
-      rating: 4.8,
-      genres: {'Роман', 'Мистика'},
-      status: ReadingStatus.finished,
-    ),
-    const Book(
-      title: 'Война и мир',
-      author: 'Л. Толстой',
-      year: 1869,
-      pages: 1300,
-      rating: 4.5,
-      genres: {'Роман-эпопея'},
-      status: ReadingStatus.reading,
-    ),
-    const Book(
-      title: '1984',
-      author: 'Дж. Оруэлл',
-      year: 1949,
-      pages: 320,
-      rating: 4.7,
-      genres: {'Антиутопия'},
-      status: ReadingStatus.planned,
-    ),
-  ];
+  // Список книг приходит снаружи (из MainScreen)
+  List<Book> get _books => widget.books;
 
   Book? _selectedBook;
+  bool _isGrid = false;
 
-  // --- Мобильный режим: открытие деталей с ожиданием результата ---
   Future<void> _openDetail(Book book) async {
     final result = await Navigator.of(context)
         .pushNamed<Object?>(AppRoutes.detail, arguments: book);
@@ -63,12 +41,28 @@ class _HomeScreenState extends State<HomeScreen> {
         ScaffoldMessenger.of(context)
             .showSnackBar(const SnackBar(content: Text('Изменения сохранены')));
       case 'deleted':
-        setState(() => _books.remove(book));
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('«${book.title}» удалена')));
+        _removeBook(book);
       default:
         break;
     }
+  }
+
+  void _removeBook(Book book) {
+    final index = _books.indexOf(book);
+    if (index == -1) return;
+
+    setState(() => _books.removeAt(index));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('«${book.title}» удалена'),
+        action: SnackBarAction(
+          label: 'Отменить',
+          onPressed: () {
+            setState(() => _books.insert(index, book));
+          },
+        ),
+      ),
+    );
   }
 
   @override
@@ -82,6 +76,11 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: Text('Моя библиотека (${_books.length})'),
         actions: [
+          IconButton(
+            icon: Icon(_isGrid ? Icons.view_list : Icons.grid_view),
+            onPressed: () => setState(() => _isGrid = !_isGrid),
+            tooltip: 'Список / Плитка',
+          ),
           IconButton(
             icon: const Icon(Icons.brightness_6),
             onPressed: widget.onToggleTheme,
@@ -156,14 +155,12 @@ class _HomeScreenState extends State<HomeScreen> {
                           )
                         : DetailScreen(
                             book: _selectedBook!,
-                            // --- Колбэк для обновления (Задание преподавателя) ---
                             onBookUpdated: (updatedBook) {
                               setState(() {
                                 final index = _books.indexOf(_selectedBook!);
                                 if (index != -1) {
                                   _books[index] = updatedBook;
-                                  _selectedBook =
-                                      updatedBook; // Обновляем выбранную
+                                  _selectedBook = updatedBook;
                                 }
                               });
                               ScaffoldMessenger.of(context).showSnackBar(
@@ -172,19 +169,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               );
                             },
-                            // --- Колбэк для удаления (Задание преподавателя) ---
                             onBookDeleted: (bookToDelete) {
                               setState(() {
                                 _books.remove(bookToDelete);
-                                _selectedBook = null; // Очищаем правую панель
+                                _selectedBook = null;
                               });
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    '«${bookToDelete.title}» удалена',
-                                  ),
-                                ),
-                              );
+                              _removeBook(bookToDelete);
                             },
                           ),
                   ),
@@ -206,21 +196,47 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildBookList() {
+    if (_isGrid) {
+      return GridView.builder(
+        padding: const EdgeInsets.all(8),
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 220,
+          childAspectRatio: 0.75,
+        ),
+        itemCount: _books.length,
+        itemBuilder: (context, index) {
+          final book = _books[index];
+          return BookCard(
+            key: ValueKey(book.id),
+            book: book,
+            showOpacity: true,
+            onTap: () => _handleTap(book),
+            onDismissed: () => _removeBook(book),
+          );
+        },
+      );
+    }
+
     return ListView.builder(
       itemCount: _books.length,
       itemBuilder: (context, index) {
         final book = _books[index];
         return BookCard(
+          key: ValueKey(book.id),
           book: book,
-          onTap: () {
-            if (MediaQuery.sizeOf(context).width < 700) {
-              _openDetail(book);
-            } else {
-              setState(() => _selectedBook = book);
-            }
-          },
+          showOpacity: true,
+          onTap: () => _handleTap(book),
+          onDismissed: () => _removeBook(book),
         );
       },
     );
+  }
+
+  void _handleTap(Book book) {
+    if (MediaQuery.sizeOf(context).width < 700) {
+      _openDetail(book);
+    } else {
+      setState(() => _selectedBook = book);
+    }
   }
 }

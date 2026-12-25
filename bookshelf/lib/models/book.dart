@@ -10,6 +10,8 @@ class Book {
   final Set<String> genres;
   final ReadingStatus status;
   final String? coverUrl;
+  final String notes;
+  final bool isFavorite;
 
   const Book({
     this.id = 0,
@@ -21,19 +23,35 @@ class Book {
     this.genres = const {},
     this.status = ReadingStatus.planned,
     this.coverUrl,
+    this.notes = '',
+    this.isFavorite = false,
   });
 
-  Book copyWith({int? id, ReadingStatus? status}) {
+  Book copyWith({
+    int? id,
+    String? title,
+    String? author,
+    int? year,
+    int? pages,
+    double? rating,
+    Set<String>? genres,
+    ReadingStatus? status,
+    String? coverUrl,
+    String? notes,
+    bool? isFavorite,
+  }) {
     return Book(
       id: id ?? this.id,
-      title: title,
-      author: author,
-      year: year,
-      pages: pages,
-      rating: rating,
-      genres: genres,
+      title: title ?? this.title,
+      author: author ?? this.author,
+      year: year ?? this.year,
+      pages: pages ?? this.pages,
+      rating: rating ?? this.rating,
+      genres: genres ?? this.genres,
       status: status ?? this.status,
-      coverUrl: coverUrl,
+      coverUrl: coverUrl ?? this.coverUrl,
+      notes: notes ?? this.notes,
+      isFavorite: isFavorite ?? this.isFavorite,
     );
   }
 }

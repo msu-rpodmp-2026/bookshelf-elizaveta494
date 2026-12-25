@@ -53,13 +53,13 @@ class _HomeScreenState extends State<HomeScreen> {
     if (index == -1) return;
 
     setState(() => _books.removeAt(index));
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('«${book.title}» удалена'),
         action: SnackBarAction(
           label: 'Отменить',
           onPressed: () {
-            // Ограничиваем индекс текущей длиной списка, чтобы избежать RangeError
             final safeIndex = index.clamp(0, _books.length);
             setState(() => _books.insert(safeIndex, book));
           },
@@ -189,9 +189,23 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(const SnackBar(content: Text('Скоро будет')));
+        tooltip: 'Добавить книгу',
+        onPressed: () async {
+          // Сохраняем мессенджер до await — это убирает предупреждение
+          final messenger = ScaffoldMessenger.of(context);
+          final result = await Navigator.pushNamed(
+            context,
+            AppRoutes.edit,
+            arguments: null,
+          );
+          if (!mounted) return;
+          if (result is Book) {
+            setState(() => _books.add(result));
+            messenger.hideCurrentSnackBar();
+            messenger.showSnackBar(
+              SnackBar(content: Text('«${result.title}» добавлена')),
+            );
+          }
         },
         child: const Icon(Icons.add),
       ),

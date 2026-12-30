@@ -72,7 +72,7 @@ class _EditScreenState extends State<EditScreen> {
         .toSet();
 
     return Book(
-      id: widget.book?.id ?? DateTime.now().millisecondsSinceEpoch,
+      id: widget.book?.id ?? 0,
       title: _titleController.text.trim(),
       author: _authorController.text.trim(),
       year: int.tryParse(_yearController.text) ?? 0,

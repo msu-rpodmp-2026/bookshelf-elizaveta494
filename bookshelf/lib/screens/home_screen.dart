@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/book.dart';
+import '../repositories/book_repository.dart';
 import '../widgets/book_card.dart';
 import 'detail_screen.dart';
 import '../app_routes.dart';
@@ -8,11 +9,15 @@ import '../app_routes.dart';
 class HomeScreen extends StatefulWidget {
   final VoidCallback onToggleTheme;
   final List<Book> books;
+  final VoidCallback onReload;
+  final BookRepository repository;
 
   const HomeScreen({
     super.key,
     required this.onToggleTheme,
     required this.books,
+    required this.onReload,
+    required this.repository,
   });
 
   @override
@@ -20,7 +25,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  // Список книг приходит снаружи (из MainScreen)
   List<Book> get _books => widget.books;
 
   Book? _selectedBook;
@@ -34,38 +38,23 @@ class _HomeScreenState extends State<HomeScreen> {
 
     switch (result) {
       case Book updated:
-        setState(() {
-          final index = _books.indexOf(book);
-          if (index != -1) _books[index] = updated;
-        });
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Изменения сохранены')));
+        await widget.repository.update(updated);
+        widget.onReload();
       case 'deleted':
-        _removeBook(book);
+        await widget.repository.delete(book.id);
+        widget.onReload();
       default:
         break;
     }
   }
 
-  // Задание 3: удаление книги с возможностью отмены
-  void _removeBook(Book book) {
-    final index = _books.indexOf(book);
-    if (index == -1) return;
-
-    setState(() => _books.removeAt(index));
+  Future<void> _removeBook(Book book) async {
+    await widget.repository.delete(book.id);
+    widget.onReload();
+    if (!mounted) return;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('«${book.title}» удалена'),
-        action: SnackBarAction(
-          label: 'Отменить',
-          onPressed: () {
-            final safeIndex = index.clamp(0, _books.length);
-            setState(() => _books.insert(safeIndex, book));
-          },
-        ),
-      ),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('«${book.title}» удалена')));
   }
 
   @override
@@ -158,26 +147,15 @@ class _HomeScreenState extends State<HomeScreen> {
                           )
                         : DetailScreen(
                             book: _selectedBook!,
-                            onBookUpdated: (updatedBook) {
-                              setState(() {
-                                final index = _books.indexOf(_selectedBook!);
-                                if (index != -1) {
-                                  _books[index] = updatedBook;
-                                  _selectedBook = updatedBook;
-                                }
-                              });
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Изменения сохранены'),
-                                ),
-                              );
+                            onBookUpdated: (updatedBook) async {
+                              await widget.repository.update(updatedBook);
+                              widget.onReload();
+                              setState(() => _selectedBook = updatedBook);
                             },
-                            onBookDeleted: (bookToDelete) {
-                              setState(() {
-                                _books.remove(bookToDelete);
-                                _selectedBook = null;
-                              });
-                              _removeBook(bookToDelete);
+                            onBookDeleted: (bookToDelete) async {
+                              await widget.repository.delete(bookToDelete.id);
+                              widget.onReload();
+                              setState(() => _selectedBook = null);
                             },
                           ),
                   ),
@@ -191,8 +169,6 @@ class _HomeScreenState extends State<HomeScreen> {
       floatingActionButton: FloatingActionButton(
         tooltip: 'Добавить книгу',
         onPressed: () async {
-          // Сохраняем мессенджер до await — это убирает предупреждение
-          final messenger = ScaffoldMessenger.of(context);
           final result = await Navigator.pushNamed(
             context,
             AppRoutes.edit,
@@ -200,11 +176,8 @@ class _HomeScreenState extends State<HomeScreen> {
           );
           if (!mounted) return;
           if (result is Book) {
-            setState(() => _books.add(result));
-            messenger.hideCurrentSnackBar();
-            messenger.showSnackBar(
-              SnackBar(content: Text('«${result.title}» добавлена')),
-            );
+            await widget.repository.insert(result);
+            widget.onReload();
           }
         },
         child: const Icon(Icons.add),

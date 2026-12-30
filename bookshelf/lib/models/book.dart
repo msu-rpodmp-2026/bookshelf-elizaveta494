@@ -57,18 +57,18 @@ class Book {
 
   /// Преобразование в строку таблицы SQLite.
   Map<String, dynamic> toMap() => {
-      'id': id == 0 ? null : id,
-      'title': title,
-      'author': author,
-      'year': year,
-      'pages': pages,
-      'genres': genres.join(','),
-      'status': status.name,
-      'rating': rating,
-      'cover': coverUrl,
-      'notes': notes,
-      'added': DateTime.now().millisecondsSinceEpoch,
-    };
+    'id': id == 0 ? null : id,
+    'title': title,
+    'author': author,
+    'year': year,
+    'pages': pages,
+    'genres': genres.join(','),
+    'status': status.name,
+    'rating': rating,
+    'cover': coverUrl,
+    'notes': notes,
+    'added': DateTime.now().millisecondsSinceEpoch,
+  };
 
   /// Обратное преобразование из строки SQLite.
   factory Book.fromMap(Map<String, dynamic> m) {
